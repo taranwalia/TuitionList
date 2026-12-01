@@ -14,6 +14,12 @@ type SpamAssessment = {
   reasons: string[];
 };
 
+const blockedSenderEmails = new Set(["joecohen3t0@gmail.com"]);
+
+export function isKnownBlockedEnquirySender(email: string) {
+  return blockedSenderEmails.has(email.trim().toLowerCase());
+}
+
 const salesOrResearchPatterns = [
   /\bmarket research\b/i,
   /\bresearch call\b/i,

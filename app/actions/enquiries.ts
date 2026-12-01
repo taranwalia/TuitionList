@@ -10,7 +10,7 @@ import {
   parentEnquiryHeldAdminEmail,
   parentEnquiryTutorEmail
 } from "@/lib/email-templates";
-import { assessEnquirySpam } from "@/lib/enquiry-spam";
+import { assessEnquirySpam, isKnownBlockedEnquirySender } from "@/lib/enquiry-spam";
 import { requireAdmin } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -45,7 +45,7 @@ export async function submitEnquiry(formData: FormData) {
   let withheldFromTutor = spamAssessment.isLikelySpam;
   let tutorEmail: string | undefined;
   let saved = false;
-  let silentlyBlocked = false;
+  let silentlyBlocked = isKnownBlockedEnquirySender(enquiry.parentEmail);
   let adminSupabase: ReturnType<typeof createSupabaseAdminClient> | null = null;
 
   try {
@@ -74,7 +74,7 @@ export async function submitEnquiry(formData: FormData) {
     const recentCount = (recentEnquiries ?? []).filter((row) => row.created_at >= thirtyMinutesAgo).length;
     const isRepeatedSpam = spamAssessment.isLikelySpam && (recentEnquiries?.length ?? 0) > 0;
 
-    silentlyBlocked = Boolean(blockedSender) || isDuplicateForTutor || isRepeatedSpam || recentCount >= 3;
+    silentlyBlocked = silentlyBlocked || Boolean(blockedSender) || isDuplicateForTutor || isRepeatedSpam || recentCount >= 3;
     if (recentCount >= 3 && !withheldFromTutor) {
       spamAssessment = {
         isLikelySpam: true,

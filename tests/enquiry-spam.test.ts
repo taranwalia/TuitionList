@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessEnquirySpam } from "@/lib/enquiry-spam";
+import { assessEnquirySpam, isKnownBlockedEnquirySender } from "@/lib/enquiry-spam";
 
 const baseEnquiry = {
   parentName: "Parent",
@@ -44,5 +44,10 @@ describe("enquiry spam assessment", () => {
 
     expect(result.isLikelySpam).toBe(true);
     expect(result.score).toBeGreaterThanOrEqual(8);
+  });
+
+  it("recognises explicitly blocked senders regardless of email casing", () => {
+    expect(isKnownBlockedEnquirySender("  JoeCohen3T0@gmail.com ")).toBe(true);
+    expect(isKnownBlockedEnquirySender("parent@example.com")).toBe(false);
   });
 });
