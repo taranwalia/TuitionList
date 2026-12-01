@@ -83,6 +83,7 @@ export type Enquiry = {
   withheld_from_tutor?: boolean;
   spam_score?: number;
   moderation_reason?: string | null;
+  sender_blocked?: boolean;
   created_at: string;
 };
 

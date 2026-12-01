@@ -19,6 +19,9 @@ export const enquirySchema = z.object({
   consentGiven: z.literal("on", {
     errorMap: () => ({ message: "Consent is required before we can send the enquiry." })
   }),
+  tuitionEnquiryOnly: z.literal("on", {
+    errorMap: () => ({ message: "Please confirm this is a genuine tuition enquiry." })
+  }),
   website: z.string().max(0, "Spam check failed.").optional()
 });
 

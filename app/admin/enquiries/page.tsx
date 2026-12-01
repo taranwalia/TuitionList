@@ -1,3 +1,6 @@
+import { Ban, CircleCheck } from "lucide-react";
+import { blockEnquirySender, unblockEnquirySender } from "@/app/actions/enquiries";
+import { SubmitButton } from "@/components/forms/submit-button";
 import { Panel } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { getAdminEnquiries } from "@/lib/enquiries";
@@ -21,6 +24,11 @@ export default async function AdminEnquiriesPage() {
                     Held from tutor
                   </span>
                 ) : null}
+                {enquiry.sender_blocked ? (
+                  <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-800">
+                    Sender blocked
+                  </span>
+                ) : null}
               </div>
               <p className="text-sm text-slate-600">{enquiry.parent_email}</p>
             </div>
@@ -37,6 +45,25 @@ export default async function AdminEnquiriesPage() {
             </p>
           ) : null}
           <p className="mt-3 whitespace-pre-wrap leading-7 text-slate-700">{enquiry.message}</p>
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+            {enquiry.sender_blocked ? (
+              <form action={unblockEnquirySender}>
+                <input type="hidden" name="senderEmail" value={enquiry.parent_email} />
+                <SubmitButton variant="secondary" pendingChildren="Unblocking..." className="gap-2">
+                  <CircleCheck className="size-4" aria-hidden />
+                  Unblock sender
+                </SubmitButton>
+              </form>
+            ) : (
+              <form action={blockEnquirySender}>
+                <input type="hidden" name="enquiryId" value={enquiry.id} />
+                <SubmitButton variant="secondary" pendingChildren="Blocking..." className="gap-2 border-red-200 text-red-800 hover:bg-red-50">
+                  <Ban className="size-4" aria-hidden />
+                  Block sender and flag as spam
+                </SubmitButton>
+              </form>
+            )}
+          </div>
         </Panel>
       ))}
     </section>

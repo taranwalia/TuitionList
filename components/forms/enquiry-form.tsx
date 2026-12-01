@@ -1,8 +1,9 @@
 import { Send } from "lucide-react";
 import { submitEnquiry } from "@/app/actions/enquiries";
 import { LEVELS, PROFILE_DISCLAIMER, SUBJECTS } from "@/lib/constants";
-import { Button, Field, inputClass } from "@/components/ui";
+import { Field, inputClass } from "@/components/ui";
 import { TrackFormSubmit } from "@/components/analytics/track-event";
+import { SubmitButton } from "@/components/forms/submit-button";
 
 export function EnquiryForm({
   tutorId,
@@ -92,10 +93,14 @@ export function EnquiryForm({
         <input name="consentGiven" required type="checkbox" className="mt-1 size-4 rounded border-slate-300" />
         I agree that TuitionList can share these details with this tutor and platform admins for the purpose of responding to my enquiry.
       </label>
-      <Button type="submit" className="gap-2 sm:w-fit">
+      <label className="flex gap-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium leading-6 text-slate-700">
+        <input name="tuitionEnquiryOnly" required type="checkbox" className="mt-1 size-4 rounded border-slate-300" />
+        I confirm this is a genuine request for tuition, not recruitment, sales, marketing, research, or a partnership proposal.
+      </label>
+      <SubmitButton type="submit" pendingChildren="Sending enquiry..." className="gap-2 sm:w-fit">
         <Send className="size-4" aria-hidden />
         Send enquiry
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

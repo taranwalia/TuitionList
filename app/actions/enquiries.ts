@@ -11,6 +11,7 @@ import {
   parentEnquiryTutorEmail
 } from "@/lib/email-templates";
 import { assessEnquirySpam } from "@/lib/enquiry-spam";
+import { requireAdmin } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { enquirySchema } from "@/lib/validation";
@@ -30,6 +31,7 @@ export async function submitEnquiry(formData: FormData) {
     location: formData.get("location") || undefined,
     message: formData.get("message"),
     consentGiven: formData.get("consentGiven"),
+    tuitionEnquiryOnly: formData.get("tuitionEnquiryOnly"),
     website: formData.get("website") || undefined
   });
 
@@ -39,10 +41,55 @@ export async function submitEnquiry(formData: FormData) {
   }
 
   const enquiry = parsed.data;
-  const spamAssessment = assessEnquirySpam(enquiry);
-  const withheldFromTutor = spamAssessment.isLikelySpam;
+  let spamAssessment = assessEnquirySpam(enquiry);
+  let withheldFromTutor = spamAssessment.isLikelySpam;
   let tutorEmail: string | undefined;
   let saved = false;
+  let silentlyBlocked = false;
+  let adminSupabase: ReturnType<typeof createSupabaseAdminClient> | null = null;
+
+  try {
+    adminSupabase = createSupabaseAdminClient();
+    const normalisedEmail = enquiry.parentEmail.trim().toLowerCase();
+    const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+    const [{ data: blockedSender, error: blockedSenderError }, { data: recentEnquiries }] = await Promise.all([
+      adminSupabase.from("enquiry_blocked_senders").select("id").eq("email", normalisedEmail).eq("active", true).maybeSingle(),
+      adminSupabase
+        .from("enquiries")
+        .select("id,tutor_id,message,status,created_at")
+        .ilike("parent_email", normalisedEmail)
+        .gte("created_at", oneDayAgo)
+        .order("created_at", { ascending: false })
+        .limit(20)
+    ]);
+
+    if (blockedSenderError && !isMissingBlockedSendersTableError(blockedSenderError.message)) throw blockedSenderError;
+
+    const normalisedMessage = normaliseMessage(enquiry.message);
+    const isDuplicateForTutor = (recentEnquiries ?? []).some(
+      (row) => row.tutor_id === enquiry.tutorId && normaliseMessage(row.message) === normalisedMessage
+    );
+    const recentCount = (recentEnquiries ?? []).filter((row) => row.created_at >= thirtyMinutesAgo).length;
+    const isRepeatedSpam = spamAssessment.isLikelySpam && (recentEnquiries?.length ?? 0) > 0;
+
+    silentlyBlocked = Boolean(blockedSender) || isDuplicateForTutor || isRepeatedSpam || recentCount >= 3;
+    if (recentCount >= 3 && !withheldFromTutor) {
+      spamAssessment = {
+        isLikelySpam: true,
+        score: spamAssessment.score + 10,
+        reasons: [...spamAssessment.reasons, "Sender exceeded the enquiry rate limit."]
+      };
+      withheldFromTutor = true;
+    }
+  } catch {
+    // The form remains usable if the admin client or blocklist migration is temporarily unavailable.
+  }
+
+  if (silentlyBlocked) {
+    redirect(safeReturnPath ? `${safeReturnPath}?enquiry=sent#enquire` : "/enquiry-submitted");
+  }
 
   try {
     const supabase = await createSupabaseServerClient();
@@ -86,7 +133,7 @@ export async function submitEnquiry(formData: FormData) {
     saved = true;
 
     try {
-      const adminSupabase = createSupabaseAdminClient();
+      adminSupabase ??= createSupabaseAdminClient();
       const { data: tutor } = await adminSupabase.from("tutor_profiles").select("user_id").eq("id", enquiry.tutorId).eq("status", "published").single();
       if (tutor?.user_id) {
         const { data: owner } = await adminSupabase.from("profiles").select("email").eq("auth_user_id", tutor.user_id).single();
@@ -118,10 +165,12 @@ export async function submitEnquiry(formData: FormData) {
             : parentEnquiryAdminEmail(enquiry.tutorId, enquiry.parentName, enquiry.message))
         })
       : Promise.resolve(),
-    sendEmail({
-      to: enquiry.parentEmail,
-      ...parentEnquiryConfirmationEmail()
-    })
+    !withheldFromTutor
+      ? sendEmail({
+          to: enquiry.parentEmail,
+          ...parentEnquiryConfirmationEmail()
+        })
+      : Promise.resolve()
   ]);
 
   revalidatePath("/admin/enquiries");
@@ -130,4 +179,64 @@ export async function submitEnquiry(formData: FormData) {
 
 function isMissingModerationColumnError(message: string) {
   return ["withheld_from_tutor", "moderation_reason", "spam_score"].some((column) => message.includes(column));
+}
+
+function isMissingBlockedSendersTableError(message: string) {
+  return message.includes("enquiry_blocked_senders") && (message.includes("does not exist") || message.includes("schema cache"));
+}
+
+function normaliseMessage(message: string) {
+  return message.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export async function blockEnquirySender(formData: FormData) {
+  const enquiryId = String(formData.get("enquiryId") ?? "");
+  if (!enquiryId) return;
+
+  const { user } = await requireAdmin();
+  const adminSupabase = createSupabaseAdminClient();
+  const { data: enquiry, error: enquiryError } = await adminSupabase
+    .from("enquiries")
+    .select("parent_email")
+    .eq("id", enquiryId)
+    .single();
+  if (enquiryError || !enquiry?.parent_email) throw enquiryError ?? new Error("Enquiry sender was not found.");
+
+  const email = enquiry.parent_email.trim().toLowerCase();
+  const { error: blockError } = await adminSupabase.from("enquiry_blocked_senders").upsert(
+    {
+      email,
+      active: true,
+      reason: "Flagged as spam by a TuitionList admin",
+      created_by: user.id
+    },
+    { onConflict: "email" }
+  );
+  if (blockError) throw blockError;
+
+  const { error: updateError } = await adminSupabase
+    .from("enquiries")
+    .update({
+      status: "archived",
+      withheld_from_tutor: true,
+      spam_score: 100,
+      moderation_reason: "Sender blocked by a TuitionList admin."
+    })
+    .ilike("parent_email", email);
+  if (updateError) throw updateError;
+
+  revalidatePath("/admin/enquiries");
+  revalidatePath("/tutor-dashboard/enquiries");
+}
+
+export async function unblockEnquirySender(formData: FormData) {
+  const senderEmail = String(formData.get("senderEmail") ?? "").trim().toLowerCase();
+  if (!senderEmail) return;
+
+  await requireAdmin();
+  const adminSupabase = createSupabaseAdminClient();
+  const { error } = await adminSupabase.from("enquiry_blocked_senders").update({ active: false }).eq("email", senderEmail);
+  if (error) throw error;
+
+  revalidatePath("/admin/enquiries");
 }

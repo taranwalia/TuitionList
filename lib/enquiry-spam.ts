@@ -58,6 +58,21 @@ const salesOrResearchPatterns = [
   /\blink exchange\b/i
 ];
 
+const recruitmentPatterns = [
+  /\bi'?m a recruiter\b/i,
+  /\bi am a recruiter\b/i,
+  /\brecruit(?:er|ing|ment)\b/i,
+  /\bremote ai (?:training|evaluation)\b/i,
+  /\bai training and evaluation\b/i,
+  /\bsubject-matter experience\b/i,
+  /\bproject-based (?:work|opportunit(?:y|ies))\b/i,
+  /\bjob opportunit(?:y|ies)\b/i,
+  /\bhiring\b/i,
+  /\bavailability,? and pay\b/i,
+  /\bsend ["']?interested["']?\b/i,
+  /\bfull details and next step\b/i
+];
+
 const commercialDomains = [
   /\bpathra\.co\.uk\b/i,
   /\bcalendly\.com\b/i,
@@ -107,6 +122,13 @@ export function assessEnquirySpam(input: EnquirySpamInput): SpamAssessment {
     if (pattern.test(text)) {
       score += 2;
       reasons.push(`Matched marketing/research phrase: ${pattern.source}`);
+    }
+  }
+
+  for (const pattern of recruitmentPatterns) {
+    if (pattern.test(text)) {
+      score += 4;
+      reasons.push(`Matched recruitment or work-offer phrase: ${pattern.source}`);
     }
   }
 

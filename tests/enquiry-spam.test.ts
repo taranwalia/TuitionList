@@ -32,4 +32,17 @@ describe("enquiry spam assessment", () => {
 
     expect(result.isLikelySpam).toBe(false);
   });
+
+  it("holds recruitment and remote AI work offers", () => {
+    const result = assessEnquirySpam({
+      ...baseEnquiry,
+      parentName: "Joe Cohen",
+      parentEmail: "joecohen3t0@gmail.com",
+      message:
+        "I'm a recruiter with COOL Co. Your subject-matter experience looks like a great fit for our remote AI training and evaluation opportunities. The work is project-based. If interested, send Interested by WhatsApp and I will send the next step."
+    });
+
+    expect(result.isLikelySpam).toBe(true);
+    expect(result.score).toBeGreaterThanOrEqual(8);
+  });
 });

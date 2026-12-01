@@ -20,6 +20,7 @@ type EnquiryRow = {
   withheld_from_tutor?: boolean;
   spam_score?: number;
   moderation_reason?: string | null;
+  sender_blocked?: boolean;
   created_at: string;
 };
 
@@ -50,10 +51,26 @@ export async function getTutorEnquiries(userId: string) {
 export async function getAdminEnquiries() {
   try {
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.from("enquiries").select("*").order("created_at", { ascending: false });
+    const [{ data, error }, blockedSendersResult] = await Promise.all([
+      supabase.from("enquiries").select("*").order("created_at", { ascending: false }),
+      supabase.from("enquiry_blocked_senders").select("email").eq("active", true)
+    ]);
     if (error) throw error;
-    return (data as EnquiryRow[]).map(mapEnquiry);
+    const blockedEmails = new Set((blockedSendersResult.data ?? []).map((row) => String(row.email).toLowerCase()));
+    return (data as EnquiryRow[]).map((row) =>
+      mapEnquiry({
+        ...row,
+        sender_blocked: blockedEmails.has(row.parent_email.toLowerCase())
+      })
+    );
   } catch {
-    return canUseDemoData() ? sampleEnquiries : [];
+    try {
+      const supabase = await createSupabaseServerClient();
+      const { data, error } = await supabase.from("enquiries").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data as EnquiryRow[]).map(mapEnquiry);
+    } catch {
+      return canUseDemoData() ? sampleEnquiries : [];
+    }
   }
 }
