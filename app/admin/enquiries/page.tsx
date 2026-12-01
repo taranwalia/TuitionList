@@ -45,25 +45,27 @@ export default async function AdminEnquiriesPage() {
             </p>
           ) : null}
           <p className="mt-3 whitespace-pre-wrap leading-7 text-slate-700">{enquiry.message}</p>
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-            {enquiry.sender_blocked ? (
-              <form action={unblockEnquirySender}>
-                <input type="hidden" name="senderEmail" value={enquiry.parent_email} />
-                <SubmitButton variant="secondary" pendingChildren="Unblocking..." className="gap-2">
-                  <CircleCheck className="size-4" aria-hidden />
-                  Unblock sender
-                </SubmitButton>
-              </form>
-            ) : (
-              <form action={blockEnquirySender}>
-                <input type="hidden" name="enquiryId" value={enquiry.id} />
-                <SubmitButton variant="secondary" pendingChildren="Blocking..." className="gap-2 border-red-200 text-red-800 hover:bg-red-50">
-                  <Ban className="size-4" aria-hidden />
-                  Block sender and flag as spam
-                </SubmitButton>
-              </form>
-            )}
-          </div>
+          {typeof enquiry.sender_blocked === "boolean" ? (
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+              {enquiry.sender_blocked ? (
+                <form action={unblockEnquirySender}>
+                  <input type="hidden" name="senderEmail" value={enquiry.parent_email} />
+                  <SubmitButton variant="secondary" pendingChildren="Unblocking..." className="gap-2">
+                    <CircleCheck className="size-4" aria-hidden />
+                    Unblock sender
+                  </SubmitButton>
+                </form>
+              ) : (
+                <form action={blockEnquirySender}>
+                  <input type="hidden" name="enquiryId" value={enquiry.id} />
+                  <SubmitButton variant="secondary" pendingChildren="Blocking..." className="gap-2 border-red-200 text-red-800 hover:bg-red-50">
+                    <Ban className="size-4" aria-hidden />
+                    Block sender and flag as spam
+                  </SubmitButton>
+                </form>
+              )}
+            </div>
+          ) : null}
         </Panel>
       ))}
     </section>
