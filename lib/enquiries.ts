@@ -68,7 +68,16 @@ export async function getAdminEnquiries() {
       const supabase = await createSupabaseServerClient();
       const { data, error } = await supabase.from("enquiries").select("*").order("created_at", { ascending: false });
       if (error) throw error;
-      return (data as EnquiryRow[]).map(mapEnquiry);
+      const rows = data as EnquiryRow[];
+      const legacyBlockedEmails = new Set(
+        rows.filter((row) => row.student_year_group === "[BLOCKED-SPAM]").map((row) => row.parent_email.toLowerCase())
+      );
+      return rows.map((row) =>
+        mapEnquiry({
+          ...row,
+          sender_blocked: legacyBlockedEmails.has(row.parent_email.toLowerCase())
+        })
+      );
     } catch {
       return canUseDemoData() ? sampleEnquiries : [];
     }

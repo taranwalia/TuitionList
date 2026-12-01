@@ -58,23 +58,24 @@ export async function submitEnquiry(formData: FormData) {
       adminSupabase.from("enquiry_blocked_senders").select("id").eq("email", normalisedEmail).eq("active", true).maybeSingle(),
       adminSupabase
         .from("enquiries")
-        .select("id,tutor_id,message,status,created_at")
+        .select("id,tutor_id,message,status,created_at,student_year_group")
         .ilike("parent_email", normalisedEmail)
-        .gte("created_at", oneDayAgo)
         .order("created_at", { ascending: false })
-        .limit(20)
+        .limit(50)
     ]);
 
     if (blockedSenderError && !isMissingBlockedSendersTableError(blockedSenderError.message)) throw blockedSenderError;
 
     const normalisedMessage = normaliseMessage(enquiry.message);
+    const isLegacyBlockedSender = (recentEnquiries ?? []).some((row) => row.student_year_group === "[BLOCKED-SPAM]");
     const isDuplicateForTutor = (recentEnquiries ?? []).some(
-      (row) => row.tutor_id === enquiry.tutorId && normaliseMessage(row.message) === normalisedMessage
+      (row) => row.created_at >= oneDayAgo && row.tutor_id === enquiry.tutorId && normaliseMessage(row.message) === normalisedMessage
     );
     const recentCount = (recentEnquiries ?? []).filter((row) => row.created_at >= thirtyMinutesAgo).length;
-    const isRepeatedSpam = spamAssessment.isLikelySpam && (recentEnquiries?.length ?? 0) > 0;
+    const isRepeatedSpam =
+      spamAssessment.isLikelySpam && (recentEnquiries ?? []).some((row) => row.created_at >= oneDayAgo);
 
-    silentlyBlocked = silentlyBlocked || Boolean(blockedSender) || isDuplicateForTutor || isRepeatedSpam || recentCount >= 3;
+    silentlyBlocked = silentlyBlocked || Boolean(blockedSender) || isLegacyBlockedSender || isDuplicateForTutor || isRepeatedSpam || recentCount >= 3;
     if (recentCount >= 3 && !withheldFromTutor) {
       spamAssessment = {
         isLikelySpam: true,
@@ -212,6 +213,17 @@ export async function blockEnquirySender(formData: FormData) {
     },
     { onConflict: "email" }
   );
+  if (blockError && isMissingBlockedSendersTableError(blockError.message)) {
+    const { error: legacyUpdateError } = await adminSupabase
+      .from("enquiries")
+      .update({ status: "archived", student_year_group: "[BLOCKED-SPAM]" })
+      .ilike("parent_email", email);
+    if (legacyUpdateError) throw legacyUpdateError;
+
+    revalidatePath("/admin/enquiries");
+    revalidatePath("/tutor-dashboard/enquiries");
+    return;
+  }
   if (blockError) throw blockError;
 
   const { error: updateError } = await adminSupabase
@@ -236,7 +248,16 @@ export async function unblockEnquirySender(formData: FormData) {
   await requireAdmin();
   const adminSupabase = createSupabaseAdminClient();
   const { error } = await adminSupabase.from("enquiry_blocked_senders").update({ active: false }).eq("email", senderEmail);
-  if (error) throw error;
+  if (error && isMissingBlockedSendersTableError(error.message)) {
+    const { error: legacyUpdateError } = await adminSupabase
+      .from("enquiries")
+      .update({ student_year_group: "Not provided" })
+      .ilike("parent_email", senderEmail)
+      .eq("student_year_group", "[BLOCKED-SPAM]");
+    if (legacyUpdateError) throw legacyUpdateError;
+  } else if (error) {
+    throw error;
+  }
 
   revalidatePath("/admin/enquiries");
 }
