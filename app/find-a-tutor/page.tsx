@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { TrackEvent, TrackFormSubmit } from "@/components/analytics/track-event";
 import { SearchBox } from "@/components/directory/search-box";
 import { TutorCard } from "@/components/directory/tutor-card";
+import { directoryOffline } from "@/lib/service-status";
 import { getPublishedTutors } from "@/lib/tutors";
 import type { DirectoryFilters } from "@/types/domain";
 
@@ -40,6 +41,17 @@ export default async function FindTutorPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (directoryOffline) {
+    return (
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <h1 className="text-3xl font-bold text-navy-900">Tutor search is unavailable</h1>
+        <p className="mt-3 max-w-2xl leading-7 text-slate-700">
+          We cannot load tutor profiles while TuitionList is offline. Please check back after the migration.
+        </p>
+      </section>
+    );
+  }
+
   const params = await searchParams;
   const filters = filtersFromParams(params);
   const tutors = await getPublishedTutors(filters);

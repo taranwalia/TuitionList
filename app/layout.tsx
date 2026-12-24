@@ -4,6 +4,7 @@ import "./globals.css";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SITE_URL } from "@/lib/constants";
+import { directoryOffline } from "@/lib/service-status";
 
 export const metadata: Metadata = {
   title: {
@@ -35,13 +36,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       </head>
       <body>
         <SiteHeader />
-        <section aria-labelledby="service-update" className="border-b border-amber-200 bg-amber-50 text-amber-950">
+        {directoryOffline ? <section aria-labelledby="service-update" className="border-b border-amber-200 bg-amber-50 text-amber-950">
           <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-            <h2 id="service-update" className="font-bold">Service update: TuitionList is temporarily limited</h2>
+            <h2 id="service-update" className="font-bold">TuitionList is offline</h2>
             <p className="mt-1 max-w-4xl text-sm leading-6">
               TuitionList is a free UK tutor directory run on a not-for-profit basis. With more tutors joining
-              recently, we reached our provider&apos;s free usage limit. Signing in, creating an account, and other
-              directory features are temporarily unavailable.
+              recently, we reached our provider&apos;s free usage limit and the directory stopped working. You
+              cannot search for tutors, send enquiries, sign in, or create an account during the outage.
             </p>
             <p className="mt-2 max-w-4xl text-sm leading-6">
               Keeping the site on our current setup would mean paying more, so we&apos;re moving to a setup that we
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               We&apos;re sorry for the disruption and appreciate your patience.
             </p>
           </div>
-        </section>
+        </section> : null}
         <main>{children}</main>
         <SiteFooter />
       </body>
