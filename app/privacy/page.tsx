@@ -49,6 +49,19 @@ export default function PrivacyPage() {
         platform, or where needed to provide the service through trusted technology providers such as hosting, database, storage, email, analytics, or
         security providers.
       </p>
+      <h2 className="text-xl font-bold text-navy-900">Advertising and cookies</h2>
+      <p>
+        TuitionList uses Google AdSense for advertising. On pages that load AdSense, your browser may share information with Google, including
+        your IP address and the address of the page you visit. Google and its advertising partners may set or read cookies or use web beacons
+        and other identifiers to serve and measure ads, prevent fraud, and personalise ads where permitted.
+      </p>
+      <p>
+        Read{" "}
+        <a href="https://policies.google.com/technologies/partner-sites" className="font-semibold text-navy-800 underline">
+          how Google uses information from sites that use its services
+        </a>
+        {" "}and how to manage your Google advertising preferences.
+      </p>
       <p>
         We keep personal information only for as long as reasonably necessary for the purposes described in this policy, including operating the
         platform, handling enquiries, maintaining records, resolving disputes, meeting legal obligations, and protecting users and the platform.
