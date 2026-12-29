@@ -51,7 +51,7 @@ export default function PrivacyPage() {
       </p>
       <h2 className="text-xl font-bold text-navy-900">Advertising and cookies</h2>
       <p>
-        TuitionList uses Google AdSense for advertising. On pages that load AdSense, your browser may share information with Google, including
+        TuitionList may use Google AdSense for advertising once advertising is enabled. On pages that load AdSense, your browser may share information with Google, including
         your IP address and the address of the page you visit. Google and its advertising partners may set or read cookies or use web beacons
         and other identifiers to serve and measure ads, prevent fraud, and personalise ads where permitted.
       </p>

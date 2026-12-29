@@ -76,6 +76,28 @@ const guideSeeds: GuideSeed[] = [
   { title: "Private tutoring laws UK", slug: "private-tutoring-laws-uk", audience: "checks" }
 ];
 
+// These guides contain specific editorial guidance rather than recycled audience templates.
+const originalGuideSections: Record<string, SeoPage["sections"]> = {
+  "how-to-prepare-for-gcse-maths": [
+    { heading: "Start with a short diagnostic", body: "Try a mixed set of questions on number, algebra, geometry, ratio and statistics without notes. Mark the work and group mistakes into knowledge gaps, arithmetic slips and misunderstood questions. Choose two weak topics for the next study session rather than attempting to revise the whole syllabus at once." },
+    { heading: "Practise, explain and revisit", body: "For each weak topic, study one worked example, then complete a similar question independently. Explain why each step is valid, not just what operation comes next. Return to the topic a few days later with a different question. Keep an error log with a corrected method and a reminder of what to check." },
+    { heading: "Build exam technique", body: "Confirm the exam board and Foundation or Higher tier with your school. Use its published specification, past papers and mark schemes. At first, work without a time limit; later practise timed sets, showing your working clearly and checking units, signs and rounding. Ask a tutor to explain patterns in your errors rather than merely supplying answers." },
+    { heading: "Measure progress", body: "Every week, retry a few questions from earlier weak topics without help. Record the topics you can now solve and those that still need support. A useful tutoring session should leave you with a clear next step and a method you can apply on your own." }
+  ],
+  "how-to-prepare-for-gcse-english": [
+    { heading: "Separate language and literature", body: "Ask your school which exam board, papers and literature texts you are studying. English Language often requires close reading and effective writing, while Literature preparation involves knowing the set texts and supporting interpretations with evidence. Keep a separate revision checklist for each paper." },
+    { heading: "Practise with small extracts", body: "Choose a short passage and write down what happens, what changes and which words create the effect. Turn one observation into a paragraph that answers a specific question: make a claim, select brief evidence and explain how the writer's choice supports your interpretation. Avoid memorising generic paragraphs that may not answer the question." },
+    { heading: "Prepare for writing tasks", body: "Before writing, outline the purpose, audience and structure of the response. Practise writing openings, developing a clear argument or narrative, and editing sentences for accuracy. Use time-limited practice and read the response aloud afterwards to spot unclear wording and repetition." },
+    { heading: "Use feedback to improve one skill at a time", body: "Compare your practice response with the exam board's assessment objectives and a teacher's feedback. Choose one improvement, such as more precise analysis or clearer paragraph links, then rewrite a section and apply the same skill to a fresh question. Ask a tutor for feedback on your own work rather than model answers alone." }
+  ],
+  "how-to-prepare-for-gcse-science": [
+    { heading: "Map the content you need", body: "Confirm whether you study Combined Science or separate Biology, Chemistry and Physics and which exam board and tier apply. Make a checklist from the relevant specification, noting topics you can explain without notes and those where you need help. Include practical methods, data interpretation and calculations alongside factual knowledge." },
+    { heading: "Recall, apply and check", body: "Close your notes and explain a process, draw a labelled diagram or write the steps of a calculation from memory. Then compare with your notes and correct gaps. Follow this with exam-style questions that use unfamiliar examples; knowing a definition is different from applying it to a new situation." },
+    { heading: "Work on practical and mathematical skills", body: "For a required practical or investigation, explain the variables, measurements, controls and how you would improve a method. Practise interpreting graphs, choosing units, rearranging equations and showing working. Check your specification for which practical and equation knowledge is expected." },
+    { heading: "Review mistakes across the three sciences", body: "After a practice paper, label mistakes as missing knowledge, misunderstanding the question, calculation errors or weak explanations. Pick a small set of questions that address those patterns and attempt them again a few days later. A tutor can help you understand why an answer earns credit and how to communicate scientific reasoning clearly." }
+  ]
+};
+
 export const guideSeoPages: SeoPage[] = guideSeeds.map((guide) => guidePage(guide));
 
 function guidePage(guide: GuideSeed): SeoPage {
@@ -85,7 +107,9 @@ function guidePage(guide: GuideSeed): SeoPage {
     description: `A plain English TuitionList guide: ${guide.title.toLowerCase()}. Learn what to consider before arranging or offering private tuition in the UK.`,
     h1: guide.title,
     intro: introFor(guide),
-    sections: sectionsFor(guide),
+    // Generic repeated guides remain accessible but are not promoted for search indexing.
+    index: Boolean(originalGuideSections[guide.slug]),
+    sections: originalGuideSections[guide.slug] ?? sectionsFor(guide),
     faqs: guide.audience === "tutors" ? tutorSignupFaqs : coreSeoFaqs,
     links: linksFor(guide)
   };

@@ -61,6 +61,12 @@ describe("programmatic SEO system", () => {
     expect(metadataForSeoPage(page!).robots).toEqual({ index: false, follow: true });
   });
 
+  it("does not index generic location and level combinations or repeated guide templates", () => {
+    expect(metadataForSeoPage(getTutorsSeoPage(["medway", "maths", "gcse"])!).robots).toEqual({ index: false, follow: true });
+    expect(getSeoPage("/guides/how-to-find-an-english-tutor")?.index).toBe(false);
+    expect(getSeoPage("/guides/how-to-prepare-for-gcse-maths")?.index).toBe(true);
+  });
+
   it("does not generate nonsensical subject and level tutor combinations", () => {
     expect(getTutorsSeoPage(["11-plus", "gcse"])).toBeNull();
     expect(getTutorsSeoPage(["11-plus", "a-level"])).toBeNull();

@@ -274,6 +274,14 @@ npm run dev
 
 Then open `http://localhost:3000`.
 
+## AdSense and SEO deployment checks
+
+- Set `NEXT_PUBLIC_SITE_URL=https://www.tuitionlist.co.uk` and `NEXT_PUBLIC_DIRECTORY_OFFLINE=false` in the production build environment. Use offline mode only for genuine maintenance.
+- Rebuild/redeploy the running NAS or Vercel app; merging source code alone may not update the live site.
+- Verify public tutor search returns real profiles, sign-up and enquiry journeys work, and `/robots.txt`, `/sitemap.xml` and `/ads.txt` are publicly reachable. Check Cloudflare is not challenging Google crawlers.
+- The AdSense ownership meta tag and ads.txt remain available. Keep ad-serving code disabled until approval and a Google-certified consent management platform are configured for applicable users. Before enabling, restrict ads to valuable content pages and keep them off account, error, search-result-only and enquiry confirmation pages.
+- Re-submit the sitemap and inspect the live homepage and guide URLs in Google Search Console once deployment is verified. Only request AdSense review when the live site is accessible and policies are met.
+
 ## Production Notes
 
 - Do not enable demo data in Vercel.

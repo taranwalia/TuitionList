@@ -102,7 +102,10 @@ const guideLinks: SeoLink[] = [
   { href: "/guides/how-much-does-a-tutor-cost", label: "How much does a tutor cost?" },
   { href: "/guides/what-to-ask-a-tutor", label: "What to ask a tutor" },
   { href: "/guides/dbs-checks-for-private-tutors", label: "DBS checks for private tutors" },
-  { href: "/guides/how-to-check-a-tutor-before-booking", label: "How to check a tutor before booking" }
+  { href: "/guides/how-to-check-a-tutor-before-booking", label: "How to check a tutor before booking" },
+  { href: "/guides/how-to-prepare-for-gcse-maths", label: "Prepare for GCSE Maths" },
+  { href: "/guides/how-to-prepare-for-gcse-english", label: "Prepare for GCSE English" },
+  { href: "/guides/how-to-prepare-for-gcse-science", label: "Prepare for GCSE Science" }
 ];
 
 const checkLinks: SeoLink[] = [
@@ -1248,22 +1251,23 @@ export function canonicalUrl(path: string) {
 }
 
 export function metadataForSeoPage(page: SeoPage): Metadata {
+  const title = page.title.replace(/\s*\|\s*TuitionList\s*$/i, "");
   return {
-    title: page.title,
+    title,
     description: page.description,
     alternates: {
       canonical: canonicalUrl(page.path)
     },
     robots: page.index === false ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: {
-      title: page.title,
+      title,
       description: page.description,
       url: canonicalUrl(page.path),
       type: "website"
     },
     twitter: {
       card: "summary_large_image",
-      title: page.title,
+      title,
       description: page.description
     }
   };
@@ -1281,7 +1285,11 @@ function ensureMinimumSeoLinks(pages: SeoPage[]) {
 }
 
 function applySeoIndexingRules(pages: SeoPage[]) {
-  return pages.map((page) => (unsafeVerificationClaimPaths.has(page.path.trim()) ? { ...page, index: false } : page));
+  return pages.map((page) =>
+    unsafeVerificationClaimPaths.has(page.path.trim()) || page.path.startsWith("/locations/")
+      ? { ...page, index: false }
+      : page
+  );
 }
 
 function isValidSubjectLevelCombination(subjectSlug: string, levelSlug: string) {

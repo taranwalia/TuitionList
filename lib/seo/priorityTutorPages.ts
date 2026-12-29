@@ -1,6 +1,7 @@
 import { coreSeoFaqs } from "@/lib/seo/faqs";
+import { findSeoSubject } from "@/lib/seo/subjects";
+import { findSeoLevel } from "@/lib/seo/levels";
 import { baseInternalLinks, levelLinks, nearbyLocationLinks, subjectLinks } from "@/lib/seo/internalLinks";
-import { renderKeywordPatterns } from "@/lib/seo/keywordPatterns";
 import type { SeoPage } from "@/lib/seo-pages";
 
 type PriorityTutorPage = {
@@ -167,12 +168,8 @@ const priorityTutorPages: PriorityTutorPage[] = [
 export function getPriorityTutorPage(slug: string): SeoPage | null {
   const page = priorityTutorPages.find((item) => item.slug === slug);
   if (!page) return null;
-  const keywordSet = Array.from(
-    new Set([
-      ...page.keywords,
-      ...renderKeywordPatterns({ subject: page.introSubject, groups: ["subject", "find", "affordability", "checks"], limit: 14 })
-    ])
-  );
+  const level = findSeoLevel(slug);
+  const subject = level ? undefined : findSeoSubject(slug);
 
   return {
     path: `/tutors/${page.slug}`,
@@ -195,13 +192,10 @@ export function getPriorityTutorPage(slug: string): SeoPage | null {
         heading: "What to look for",
         body:
           "Before arranging tuition, ask about relevant teaching experience, qualifications, references, DBS certificate details where relevant, lesson plans, progress updates, and suitability."
-      },
-      {
-        heading: "Related keywords",
-        body: keywordSet.join(", ")
       }
     ],
     faqs: coreSeoFaqs,
+    tutorSearch: subject || level ? { subject: subject?.name, subjectSlug: subject?.slug, level: level?.name, levelSlug: level?.slug } : undefined,
     links: [...subjectLinks(page.slug), ...levelLinks(), ...nearbyLocationLinks(), ...baseInternalLinks()].slice(0, 12)
   };
 }
