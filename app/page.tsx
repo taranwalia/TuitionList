@@ -60,7 +60,7 @@ const popularSearches = [
 ];
 
 export const metadata: Metadata = {
-  title: "Find a Tutor Near Me | Free UK Tutor Directory | TuitionList",
+  title: "Find a Tutor Near Me | Free UK Tutor Directory",
   description:
     "Find local and online tutors across the UK for Maths, English, Science, 11 Plus, GCSE, A-Level and more. TuitionList is a free UK tutor directory where parents can contact independent tutors directly.",
   alternates: {

@@ -64,6 +64,14 @@ describe("sitemap generation", () => {
     });
   });
 
+  it("excludes generic combinations and repeated guide templates but includes original guides", async () => {
+    const combinations = await sitemapEntriesForSection("combinations");
+    expect(combinations.some((entry) => entry.url.endsWith("/tutors/medway/maths"))).toBe(false);
+    const guides = await sitemapEntriesForSection("guides");
+    expect(guides.some((entry) => entry.url.endsWith("/guides/how-to-find-an-english-tutor"))).toBe(false);
+    expect(guides.some((entry) => entry.url.endsWith("/guides/how-to-prepare-for-gcse-maths"))).toBe(true);
+  });
+
   it("excludes sample and unpublished tutor profiles", () => {
     const entries = tutorSitemapEntries([
       {

@@ -1,7 +1,5 @@
 import { coreSeoFaqs, levelTutorFaqs, subjectTutorFaqs, tutorSignupFaqs } from "@/lib/seo/faqs";
-import { findCompetitorKeywordCluster } from "@/lib/seo/competitorKeywords";
 import { baseInternalLinks, combinedTutorSeoLinks, nearbyLocationLinks, subjectLinks } from "@/lib/seo/internalLinks";
-import { renderKeywordPatterns } from "@/lib/seo/keywordPatterns";
 import type { SeoLevel } from "@/lib/seo/levels";
 import type { SeoLocation } from "@/lib/seo/locations";
 import type { SeoSubject } from "@/lib/seo/subjects";
@@ -22,22 +20,14 @@ export function tutorRouteTemplate({ subject, location, level, onlineOnly, path 
   const h1 = tutorH1({ subjectName, levelName, locationName, onlineOnly });
   const title = tutorTitle({ subjectName, levelName, locationName, onlineOnly });
   const description = tutorDescription({ subjectName, levelName, locationName, onlineOnly });
-  const keywordGroups = onlineOnly
-    ? (["subject", "levelSubject", "find"] as const)
-    : (["subject", "level", "levelSubject", "subjectLocation", "levelLocation", "levelSubjectLocation", "find", "affordability"] as const);
-  const relatedSearches = renderKeywordPatterns({
-    subject: subjectName,
-    level: levelName,
-    location: locationName,
-    groups: [...keywordGroups],
-    limit: 12
-  });
 
   return {
     path,
     title,
     description,
     h1,
+    // Keep broad subject discovery; generic location/level combinations need distinct content before indexing.
+    index: !location && !level,
     intro: `Search for ${h1.toLowerCase()} on TuitionList, a free UK tutor directory for independent tutors, teachers, tuition providers, parents, carers, and students.`,
     sections: [
       {
@@ -60,10 +50,6 @@ export function tutorRouteTemplate({ subject, location, level, onlineOnly, path 
         heading: "Badges and profile labels",
         body:
           "Badges, blue ticks, and profile labels show what has been self-declared, seen, or confirmed by TuitionList. They do not mean TuitionList recommends, guarantees, supervises, or accepts responsibility for any tutor."
-      },
-      {
-        heading: "Related tutor searches",
-        body: relatedSearches.join(", ")
       }
     ],
     faqs: subjectName ? subjectTutorFaqs(subjectName).slice(0, 6) : levelName ? levelTutorFaqs(levelName).slice(0, 6) : coreSeoFaqs,
@@ -83,7 +69,6 @@ export function tutorRouteTemplate({ subject, location, level, onlineOnly, path 
 }
 
 export function dbsCheckedSubjectTemplate(subject: SeoSubject): SeoPage {
-  const relatedSearches = renderKeywordPatterns({ subject: subject.name, groups: ["checks"], limit: 8 });
   return {
     path: `/dbs-checked-tutors/${subject.slug}`,
     title: `DBS Checked ${subject.name} Tutors UK | TuitionList`,
@@ -106,10 +91,6 @@ export function dbsCheckedSubjectTemplate(subject: SeoSubject): SeoPage {
         heading: "Before arranging tuition",
         body:
           "Parents, carers, and students should make their own checks, including identity, DBS certificate details where relevant, qualifications, references, safeguarding arrangements, and suitability."
-      },
-      {
-        heading: "Related DBS search terms",
-        body: relatedSearches.join(", ")
       }
     ],
     faqs: coreSeoFaqs,
@@ -125,12 +106,12 @@ export function dbsCheckedSubjectTemplate(subject: SeoSubject): SeoPage {
 }
 
 export function freeTutorListingSubjectTemplate(subject: SeoSubject): SeoPage {
-  const relatedSearches = renderKeywordPatterns({ subject: subject.name, groups: ["directory", "subject"], limit: 10 });
   return {
     path: `/free-tutor-listing/${subject.slug}`,
     title: `Advertise as a ${subject.name} Tutor for Free | TuitionList`,
     description: `Create a free TuitionList profile and advertise your ${subject.name.toLowerCase()} tuition services to parents and students.`,
     h1: `List as a ${subject.name} Tutor for Free`,
+    index: false,
     intro: `Create a free TuitionList profile and help parents, carers, and students find your ${subject.name.toLowerCase()} tuition services online or locally.`,
     sections: [
       {
@@ -147,10 +128,6 @@ export function freeTutorListingSubjectTemplate(subject: SeoSubject): SeoPage {
         heading: "Admin review before publishing",
         body:
           "Tutor profiles are reviewed before they appear publicly. Where possible, TuitionList may mark certain evidence as seen or confirmed using profile badges."
-      },
-      {
-        heading: "Related tutor listing searches",
-        body: relatedSearches.join(", ")
       }
     ],
     faqs: tutorSignupFaqs,
@@ -166,12 +143,12 @@ export function freeTutorListingSubjectTemplate(subject: SeoSubject): SeoPage {
 }
 
 export function alternativePageTemplate(competitor: string, path: string): SeoPage {
-  const keywordCluster = findCompetitorKeywordCluster(path);
   return {
     path,
     title: `${competitor} Alternative | TuitionList`,
     description: `Looking for a ${competitor} alternative? TuitionList is a free UK tutor directory with no commission and no parent finder fees.`,
     h1: `${competitor} alternative`,
+    index: false,
     intro:
       "TuitionList is a free UK tutor directory built for straightforward tutor discovery, direct enquiries, and careful directory-only wording.",
     sections: [
@@ -189,12 +166,6 @@ export function alternativePageTemplate(competitor: string, path: string): SeoPa
         heading: "Independent tutor directory",
         body:
           "TuitionList is not a tutoring agency. Tutors and tuition providers are independent, and families remain responsible for checking suitability before arranging tuition."
-      },
-      {
-        heading: "Related searches",
-        body:
-          keywordCluster?.keywords.join(", ") ??
-          "best tutor websites UK, best tutoring platforms UK, best tutor directories UK, free tutor platforms UK, UK tutor directory"
       }
     ],
     faqs: [...coreSeoFaqs, ...tutorSignupFaqs],
